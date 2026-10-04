@@ -15,6 +15,8 @@ from app.services.planner.exceptions import (
     PlannerTimeoutError,
 )
 
+from app.utils.json_parser import parse_llm_json
+
 logger = logging.getLogger(__name__)
 
 PLANNER_SYSTEM_PROMPT = """You are a research planning component.
@@ -138,7 +140,7 @@ class LLMResearchPlanner(BaseResearchPlanner):
         try:
             body = response.json()
             raw_content = body["choices"][0]["message"]["content"]
-            parsed_json = json.loads(raw_content)
+            parsed_json = parse_llm_json(raw_content)
         except (KeyError, IndexError, json.JSONDecodeError) as exc:
             logger.error("Failed to parse planner JSON response: %s", exc)
             raise PlannerResponseError(

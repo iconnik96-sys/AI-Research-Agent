@@ -18,6 +18,8 @@ from app.services.llm.exceptions import (
     LLMTimeoutError,
 )
 
+from app.utils.json_parser import parse_llm_json
+
 logger = logging.getLogger(__name__)
 
 
@@ -194,7 +196,7 @@ class OpenAICompatibleLLMProvider(BaseLLMProvider):
             raw_content = choices[0].get("message", {}).get("content", "")
             if not raw_content or not raw_content.strip():
                 raise LLMResponseError("LLM returned an empty message content.")
-            parsed_json = json.loads(raw_content)
+            parsed_json = parse_llm_json(raw_content)
         except json.JSONDecodeError as exc:
             raise LLMResponseError(
                 f"LLM returned malformed non-JSON output: {raw_content}"

@@ -15,6 +15,8 @@ from app.services.claim.exceptions import (
     ClaimVerificationError,
 )
 
+from app.utils.json_parser import parse_llm_json
+
 logger = logging.getLogger(__name__)
 
 CLAIM_VERIFIER_SYSTEM_PROMPT = """You are an independent factual claim verification component.
@@ -220,7 +222,7 @@ class LLMClaimVerifier(BaseClaimVerifier):
         try:
             body = response.json()
             raw_content = body["choices"][0]["message"]["content"]
-            parsed_json = json.loads(raw_content)
+            parsed_json = parse_llm_json(raw_content)
             parsed_res = _SingleClaimVerificationResponse.model_validate(parsed_json)
         except (KeyError, IndexError, json.JSONDecodeError, ValidationError) as exc:
             logger.error("Failed to parse verifier response for claim %s: %s", claim.id, exc)
@@ -342,16 +344,7 @@ class LLMClaimVerifier(BaseClaimVerifier):
         try:
             body = response.json()
             raw_content = body["choices"][0]["message"]["content"]
-            clean_content = raw_content.strip()
-            if clean_content.startswith("```"):
-                lines = clean_content.splitlines()
-                if lines[0].startswith("```"):
-                    lines = lines[1:]
-                if lines and lines[-1].startswith("```"):
-                    lines = lines[:-1]
-                clean_content = "\n".join(lines).strip()
-
-            parsed_json = json.loads(clean_content)
+            parsed_json = parse_llm_json(raw_content)
             batch_res = _BatchClaimVerificationResponse.model_validate(parsed_json)
         except (KeyError, IndexError, json.JSONDecodeError, ValidationError) as exc:
             logger.error("Failed to parse batched verifier response: %s", exc)

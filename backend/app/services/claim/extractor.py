@@ -15,6 +15,8 @@ from app.services.claim.exceptions import (
     ClaimResponseError,
 )
 
+from app.utils.json_parser import parse_llm_json
+
 logger = logging.getLogger(__name__)
 
 CLAIM_EXTRACTOR_SYSTEM_PROMPT = """You are an evidence analysis and factual claim extraction component.
@@ -161,7 +163,7 @@ class LLMClaimExtractor(BaseClaimExtractor):
         try:
             body = response.json()
             raw_content = body["choices"][0]["message"]["content"]
-            parsed_json = json.loads(raw_content)
+            parsed_json = parse_llm_json(raw_content)
         except (KeyError, IndexError, json.JSONDecodeError) as exc:
             logger.error("Failed to parse claim extractor JSON response: %s", exc)
             raise ClaimResponseError(
