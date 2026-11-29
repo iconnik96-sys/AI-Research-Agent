@@ -88,6 +88,24 @@ class Settings(BaseSettings):
     RATE_LIMIT_REQUESTS_PER_MINUTE: int = 60
     RATE_LIMIT_WINDOW_SECONDS: int = 60
 
+    @field_validator("LLM_BASE_URL", mode="before")
+    @classmethod
+    def sanitize_llm_base_url(cls, v: Optional[str]) -> str:
+        if not v or not str(v).strip():
+            return "https://api.openai.com/v1"
+        url = str(v).strip().rstrip("/")
+        if url.endswith("/chat/completions"):
+            url = url[:-len("/chat/completions")].rstrip("/")
+        return url
+
+    @field_validator("LLM_API_KEY", mode="before")
+    @classmethod
+    def resolve_llm_api_key(cls, v: Optional[str]) -> str:
+        if v and str(v).strip():
+            return str(v).strip()
+        import os
+        return os.getenv("OPENAI_API_KEY", "").strip()
+
     @field_validator("CORS_ORIGINS", mode="before")
     @classmethod
     def assemble_cors_origins(cls, v: Union[str, List[str]]) -> List[str]:

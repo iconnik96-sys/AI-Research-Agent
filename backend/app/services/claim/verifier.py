@@ -209,6 +209,12 @@ class LLMClaimVerifier(BaseClaimVerifier):
         if response.status_code == 401:
             logger.error("Claim verification authentication failed (HTTP 401).")
             raise ClaimConfigError("LLM API authentication failed. Please check LLM_API_KEY.")
+        if response.status_code == 402:
+            logger.error("Claim verification payment required / quota exhausted (HTTP 402): %s", response.text)
+            raise ClaimConfigError(
+                "LLM API payment required or credits exhausted (HTTP 402). "
+                "Please check your LLM provider billing and account credits."
+            )
         if response.status_code != 200:
             logger.error(
                 "Claim verification unexpected HTTP %d: %s",
@@ -330,6 +336,12 @@ class LLMClaimVerifier(BaseClaimVerifier):
         if response.status_code == 401:
             logger.error("Claim verification authentication failed (HTTP 401).")
             raise ClaimConfigError("LLM API authentication failed. Please check LLM_API_KEY.")
+        if response.status_code == 402:
+            logger.error("Claim verification payment required / quota exhausted (HTTP 402): %s", response.text)
+            raise ClaimConfigError(
+                "LLM API payment required or credits exhausted (HTTP 402). "
+                "Please check your LLM provider billing and account credits."
+            )
         if response.status_code != 200:
             logger.error(
                 "Batched claim verification unexpected HTTP %d: %s",

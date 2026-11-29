@@ -166,6 +166,12 @@ class OpenAICompatibleLLMProvider(BaseLLMProvider):
                 f"LLM request timed out after {self.timeout_seconds}s"
             ) from exc
         except httpx.HTTPStatusError as exc:
+            if exc.response.status_code == 402:
+                raise LLMProviderError(
+                    "LLM API payment required or credits exhausted (HTTP 402). "
+                    "Please check your LLM provider billing and account credits.",
+                    status_code=402,
+                ) from exc
             raise LLMProviderError(
                 f"LLM provider error HTTP {exc.response.status_code}: {exc.response.text}",
                 status_code=exc.response.status_code,

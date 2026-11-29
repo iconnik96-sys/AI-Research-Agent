@@ -138,6 +138,12 @@ class LLMClaimExtractor(BaseClaimExtractor):
         if response.status_code == 401:
             logger.error("Claim extraction authentication failed (HTTP 401).")
             raise ClaimConfigError("LLM API authentication failed. Please check LLM_API_KEY.")
+        if response.status_code == 402:
+            logger.error("Claim extraction payment required / quota exhausted (HTTP 402): %s", response.text)
+            raise ClaimConfigError(
+                "LLM API payment required or credits exhausted (HTTP 402). "
+                "Please check your LLM provider billing and account credits."
+            )
         if response.status_code == 429:
             logger.error("Claim extraction rate limit exceeded (HTTP 429).")
             raise ClaimExtractionError("LLM API rate limit exceeded. Please try again later.")

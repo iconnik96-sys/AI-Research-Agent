@@ -87,7 +87,10 @@ class LLMResearchPlanner(BaseResearchPlanner):
                 "LLM API key is not configured for research planning. Please set LLM_API_KEY."
             )
 
-        url = f"{self.base_url.rstrip('/')}/chat/completions"
+        base = self.base_url.rstrip("/")
+        if base.endswith("/chat/completions"):
+            base = base[:-len("/chat/completions")].rstrip("/")
+        url = f"{base}/chat/completions"
         headers = {
             "Authorization": f"Bearer {self.api_key}",
             "Content-Type": "application/json",
@@ -123,6 +126,25 @@ class LLMResearchPlanner(BaseResearchPlanner):
         if response.status_code == 401:
             logger.error("Planner authentication failed (HTTP 401).")
             raise PlannerConfigError("LLM API authentication failed. Please check LLM_API_KEY.")
+        if response.status_code == 402:
+            logger.error("Planner payment required / quota exhausted (HTTP 402): %s", response.text)
+            raise PlannerConfigError(
+                "LLM API payment required or credits exhausted (HTTP 402). "
+                "Please check your LLM provider billing and account credits."
+            )
+        if response.status_code == 404:
+            err_msg = ""
+            try:
+                err_body = response.json()
+                err_msg = err_body.get("error", {}).get("message", "") if isinstance(err_body, dict) else ""
+            except Exception:
+                pass
+            detail = f": {err_msg}" if err_msg else ""
+            logger.error("Planner endpoint or model not found (HTTP 404)%s: url=%s", detail, url)
+            raise PlannerConfigError(
+                f"LLM endpoint or model not found (HTTP 404) at '{url}' for model '{self.model}'{detail}. "
+                "Please check LLM_BASE_URL and LLM_MODEL in your environment settings."
+            )
         if response.status_code == 429:
             logger.error("Planner rate limit exceeded (HTTP 429).")
             raise PlannerNetworkError("LLM API rate limit exceeded. Please try again later.")

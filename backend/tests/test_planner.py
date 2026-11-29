@@ -249,6 +249,8 @@ async def test_planner_network_error(monkeypatch):
 @pytest.mark.anyio
 @pytest.mark.parametrize("status_code,expected_exc", [
     (401, PlannerConfigError),
+    (402, PlannerConfigError),
+    (404, PlannerConfigError),
     (429, PlannerNetworkError),
     (500, PlannerNetworkError),
     (503, PlannerNetworkError),

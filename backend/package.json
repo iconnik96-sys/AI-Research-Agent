@@ -1,0 +1,11 @@
+{
+  "name": "ai-research-agent-backend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "FastAPI Backend for AI Research Agent",
+  "scripts": {
+    "dev:backend": "node dev.js",
+    "dev": "npm run dev:backend",
+    "start": "npm run dev:backend"
+  }
+}
