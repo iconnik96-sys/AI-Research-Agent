@@ -91,11 +91,27 @@ class Settings(BaseSettings):
     @field_validator("LLM_BASE_URL", mode="before")
     @classmethod
     def sanitize_llm_base_url(cls, v: Optional[str]) -> str:
+        """Sanitize the LLM base URL.
+
+        - Strips whitespace and trailing slashes.
+        - Removes an accidental ``/chat/completions`` suffix.
+        - Provides a helpful correction for common Ollama mis‑configs.
+        """
         if not v or not str(v).strip():
             return "https://api.openai.com/v1"
         url = str(v).strip().rstrip("/")
+        # Remove accidental endpoint suffix.
         if url.endswith("/chat/completions"):
             url = url[:-len("/chat/completions")].rstrip("/")
+        # Detect common Ollama base URL mistake and suggest the proper local endpoint.
+        if "ollama.com" in url.lower() and not url.lower().startswith("http://localhost"):
+            # Ollama is typically served locally at http://localhost:11434/v1
+            logger = __import__("logging").getLogger(__name__)
+            logger.warning(
+                "LLM_BASE_URL appears to point to the public Ollama site which does not expose an API. "
+                "Switching to the default local Ollama endpoint http://localhost:11434/v1."
+            )
+            url = "http://localhost:11434/v1"
         return url
 
     @field_validator("LLM_API_KEY", mode="before")
